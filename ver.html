@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Player</title>
+
+<style>
+body{margin:0;background:#000;color:white;font-family:Arial;}
+
+iframe{
+width:100%;
+height:60vh;
+border:none;
+}
+
+.controls{
+display:flex;
+gap:10px;
+justify-content:center;
+margin:10px;
+}
+
+.btn{
+padding:10px;
+background:#111;
+border:none;
+color:white;
+border-radius:10px;
+}
+
+#comments{
+padding:10px;
+}
+
+input{
+width:100%;
+padding:10px;
+margin:5px 0;
+background:#111;
+color:white;
+border:none;
+}
+</style>
+</head>
+
+<body>
+
+<h3 id="titulo"></h3>
+
+<iframe id="player" allowfullscreen></iframe>
+
+<div class="controls">
+<button class="btn" onclick="full()">🔄</button>
+<a id="down"><button class="btn">⬇</button></a>
+<button class="btn" onclick="back()">⬅</button>
+</div>
+
+<div id="comments">
+<h3>💬 Comentarios</h3>
+
+<input id="mail" placeholder="Correo">
+<input id="user" placeholder="Nombre">
+<input id="text" placeholder="Escribe comentario">
+
+<button onclick="send()">Comentar</button>
+
+<div id="list"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>
+
+<script>
+const client = supabase.createClient("https://rundbtjcowhtxdqqpdlj.supabase.co","sb_publishable_dnBa-RZXNC0vHZ0UqQoUtA_bS9ILmyO");
+
+let v=localStorage.getItem("video");
+let d=localStorage.getItem("descarga");
+let ep=localStorage.getItem("ep");
+let anime=localStorage.getItem("anime");
+
+titulo.innerText=anime+" - Ep "+ep;
+
+function fix(u){
+return u.includes("/v/") ? u.replace("/v/","/e/") : u;
+}
+
+player.src=fix(v);
+down.href=d;
+
+function full(){player.requestFullscreen();}
+function back(){history.back();}
+
+/* COMENTARIOS */
+async function loadComments(){
+
+let {data}=await client
+.from("comments")
+.select("*")
+.eq("anime",anime)
+.eq("episodio",Number(ep))
+.order("id",{ascending:false});
+
+list.innerHTML="";
+
+data.forEach(c=>{
+list.innerHTML+=`
+<p><b>${c.name}</b>: ${c.comment}</p>`;
+});
+}
+
+async function send(){
+
+if(!mail.value||!user.value||!text.value){
+alert("Completa todo");
+return;
+}
+
+await client.from("comments").insert([{
+anime:anime,
+episodio:Number(ep),
+email:mail.value,
+name:user.value,
+comment:text.value
+}]);
+
+text.value="";
+loadComments();
+}
+
+loadComments();
+</script>
+
+</body>
+</html>
